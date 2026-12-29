@@ -16,10 +16,6 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var appearancePreview = false
     private var lastExternalApp: NSRunningApplication?
     private var shownScreen: NSScreen?
-    private var hasMore = false
-    private var previewFlags: Modifiers = []
-    private var expands = true
-    private var expandItem: NSMenuItem!
     private let menu = NSMenu(title: "DockKeys")
     private var status: NSStatusItem!
     private var timer: Timer?
@@ -40,10 +36,9 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var delayItems: [NSMenuItem] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        preferences.register(defaults: ["delayMS": 250, "contextual": true, "expandOnHold": true, "saveEnergy": true])
+        preferences.register(defaults: ["delayMS": 250, "contextual": true, "saveEnergy": true])
         delayMS = preferences.integer(forKey: "delayMS")
         contextual = preferences.bool(forKey: "contextual")
-        expands = preferences.bool(forKey: "expandOnHold")
         savingEnergy = preferences.bool(forKey: "saveEnergy")
         rememberForeground()
         excluded = exclusions.shouldHide(lastExternalApp)
@@ -104,7 +99,7 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         if !trigger.visible.isEmpty, previewEnd == nil, !menuTracking, !InputState.blocked {
-            present(trigger.visible, expanded: trigger.expanded)
+            present(trigger.visible)
         }
     }
 
@@ -123,7 +118,6 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func reset() {
         previewEnd = nil
         shownScreen = nil
-        hasMore = false
         panel.hide(immediate: true)
         trigger = Trigger()
     }
@@ -163,7 +157,6 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         if let end = previewEnd {
             if !InputState.secure && !active && now < end && ((appearancePreview && NSApp.isActive) || (InputState.count == previewInput && !InputState.blocked)) {
-                if hasMore && now >= end - 5.1 { present(previewFlags, expanded: true) }
                 return
             }
             previewEnd = nil
@@ -182,21 +175,18 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if fast != pollingQuickly { schedule(fast: fast) }
 
         switch action {
-        case .present(let combination): present(combination, expanded: trigger.expanded)
-        case .expand(let combination):
-            if hasMore { present(combination, expanded: true) }
+        case .present(let combination): present(combination)
         case .hide:
             shownScreen = nil
-            hasMore = false
             panel.hide(immediate: InputState.secure)
         case .none:
             if let screen = shownScreen, !trigger.visible.isEmpty, !screen.frame.contains(NSEvent.mouseLocation) {
-                present(trigger.visible, expanded: trigger.expanded)
+                present(trigger.visible)
             }
         }
     }
 
-    private func present(_ flags: Modifiers, expanded: Bool) {
+    private func present(_ flags: Modifiers) {
         rememberForeground()
         library.refresh()
         let app = contextual ? lastExternalApp : nil
@@ -209,18 +199,17 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let scene = scenes.current(app)
         let items = library.entries(id, flags, scene: scene)
-        hasMore = expands && !expanded && items.count > 8
         guard !items.isEmpty else {
             shownScreen = nil
             panel.hide()
             return
         }
-        let entries = Array(items.prefix(hasMore ? 8 : 14))
+        let entries = items
         let known = library.profile(id) != nil
         let icon = known ? app?.icon : NSImage(systemSymbolName: "keyboard", accessibilityDescription: nil)
         shownScreen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         let name = scene != .general ? scene.title : (known ? (app?.localizedName ?? "当前应用") : "通用快捷键")
-        panel.show(StripContext(flags: flags, appName: name, icon: icon, entries: entries, hasMore: hasMore))
+        panel.show(StripContext(flags: flags, appName: name, icon: icon, entries: entries))
     }
 
     private func preview(_ flags: Modifiers, styling: Bool = false) {
@@ -229,8 +218,7 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         trigger = Trigger()
         previewEnd = ProcessInfo.processInfo.systemUptime + 6
         previewInput = InputState.count
-        previewFlags = flags
-        present(flags, expanded: false)
+        present(flags)
         schedule()
     }
 
@@ -247,12 +235,6 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return model.entries(id, flags, scene: scene)
             }, onToggle: { id, flags, item, scene in model.toggle(id, flags, item, scene: scene) })
         }
-    }
-
-    @objc private func toggleExpand() {
-        expands.toggle()
-        preferences.set(expands, forKey: "expandOnHold")
-        refreshMenu()
     }
 
     @objc private func showAppearance() {
@@ -342,8 +324,6 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         enabledItem = add("显示快捷键提示", action: #selector(toggleEnabled))
         appItem = add("根据当前应用切换", action: #selector(toggleApp))
-        expandItem = add("长按自动展开", action: #selector(toggleExpand))
-        expandItem.toolTip = "先显示 8 项，继续按住展开到最多 14 项。关闭后直接显示完整提示条。"
         let delays = NSMenu()
         for ms in [0, 150, 250, 400, 600, 1000] {
             let title = ms == 0 ? "立即显示" : String(format: "%.2f 秒", Double(ms) / 1000)
@@ -383,7 +363,6 @@ final class DockKeysApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.button?.image = icon
         enabledItem.state = paused ? .off : .on
         appItem.state = contextual ? .on : .off
-        expandItem.state = expands ? .on : .off
         energyItem.state = savingEnergy ? .on : .off
         for item in sceneItems {
             guard let id = item.representedObject as? String else { continue }

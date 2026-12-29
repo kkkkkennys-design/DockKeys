@@ -1,10 +1,6 @@
 import AppKit
 
 enum Suggestions {
-    static func entries(for flags: Modifiers, bundleID: String?) -> [Shortcut] {
-        Array(all(for: flags, bundleID: bundleID).prefix(14))
-    }
-
     static func all(for flags: Modifiers, bundleID: String?) -> [Shortcut] {
         let defaults = ShortcutCatalog.entries(for: flags, bundleID: bundleID)
         guard let special = CreativeKeys.entries(for: flags, bundleID: bundleID) else { return defaults }

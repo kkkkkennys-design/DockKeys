@@ -10,19 +10,19 @@ func runLibraryCases() {
     precondition(step(0.249) == .none)
     precondition(step(0.25) == .present(.command))
     precondition(step(0.899) == .none)
-    precondition(step(0.90) == .expand(.command))
+    precondition(step(0.90) == .none)
     precondition(step(0.95) == .none)
     precondition(step(0.96, [.command, .shift]) == .present([.command, .shift]))
-    precondition(trigger.expanded)
+    precondition(step(1.05, [.command, .shift]) == .none)
     precondition(step(1.2, .command, 1) == .hide)
     precondition(step(1.4, .command, 1) == .none)
-    precondition(step(1.41, []) == .none && !trigger.expanded)
+    precondition(step(1.41, []) == .none)
     precondition(step(2.0, .option, 2, 1) == .none)
     precondition(step(3.0, .option, 2, 1) == .present(.option))
     precondition(step(3.39, .option, 2, 1) == .none)
-    precondition(step(3.41, .option, 2, 1) == .expand(.option))
+    precondition(step(3.41, .option, 2, 1) == .none)
     precondition(step(3.43, []) == .hide)
-    print("紧凑、长按展开、组合切换、延迟和收起通过")
+    print("持续按住不变宽、组合切换、延迟和收起通过")
 
     let suite = "DockKeys.Tests." + UUID().uuidString
     guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure() }
@@ -67,9 +67,9 @@ func runLibraryCases() {
             style.save(to: defaults)
             precondition(StripAppearance.load(from: defaults) == style)
             for width in [CGFloat(390), 650, 840, 1024, 1250] {
-                for count in [8,14] {
+                for count in [14,actual.count] {
                     let info = StripContext(flags: .command, appName: "网格编辑", icon: nil,
-                                            entries: Array(actual.prefix(count)), hasMore: count == 8)
+                                            entries: Array(actual.prefix(count)))
                     let view = StripLayout(context: info, limit: width, appearance: style)
                     let bounds = NSRect(origin: .zero, size: view.size)
                     precondition(view.size.width <= width && !view.items.isEmpty)
@@ -81,5 +81,5 @@ func runLibraryCases() {
             }
         }
     }
-    print("字号、外观存储及不同宽度的紧凑和展开布局检查通过")
+    print("字号、外观存储及不同宽度的完整布局检查通过")
 }

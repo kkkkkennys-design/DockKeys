@@ -44,13 +44,13 @@ for id in identifiers {
     for bits in 0..<16 {
         var flags = Modifiers()
         for (index, option) in options.enumerated() where bits & (1 << index) != 0 { flags.insert(option) }
-        let entries = Suggestions.entries(for: flags, bundleID: id)
+        let entries = Suggestions.all(for: flags, bundleID: id)
         combinations += 1
         if flags.isDisjoint(with: .primaryKeys) { precondition(entries.isEmpty) }
         if [.command, .option, .control, [.shift, .command], [.option, .command]].contains(flags) {
             precondition(!entries.isEmpty)
         }
-        precondition(Set(entries.map(\.key)).count == entries.count && entries.count <= 14, "\(flags) \(id)")
+        precondition(Set(entries.map(\.key)).count == entries.count, "\(flags) \(id)")
         guard !entries.isEmpty else { continue }
         let context = StripContext(flags: flags, appName: "Roblox Studio", icon: nil, entries: entries)
         for width in [CGFloat(370), 500, 630, 650, 840, 1024, 1250] {

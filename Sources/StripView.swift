@@ -5,7 +5,6 @@ struct StripContext {
     let appName: String
     let icon: NSImage?
     let entries: [Shortcut]
-    var hasMore = false
 }
 
 /// Relative measurements, never a transform of a rendered view or bitmap.
@@ -96,7 +95,7 @@ struct StripLayout {
     let items: [Item]
     let smallHeader: Bool
 
-    init(context: StripContext, limit: CGFloat, appearance: StripAppearance = .init()) {
+    init(context: StripContext, limit: CGFloat, appearance: StripAppearance = .init(), maxHeight: CGFloat = 780) {
         let metrics = StripMetrics(appearance)
         self.metrics = metrics
         let p = metrics.points, f = metrics.textPoints
@@ -110,19 +109,22 @@ struct StripLayout {
         let divider = p(19) + badge + (smallHeader ? 0 : nameWidth + p(13)) + p(20)
         self.divider = divider
         let start = divider + p(24)
-        let end = p(context.hasMore ? 48 : 24)
+        let end = p(24)
         let available = max(0, floor(limit - start - end))
         let measurements: [(cap: CGFloat, text: CGFloat)] = context.entries.map { item in
             let key = max(p(29), textWidth(item.key, metrics.keyFont(for: item.key)) + p(12))
             let text = min(f(112), textWidth(item.title, metrics.labelFont) + 2)
             return (key, text)
         }
+        let keyHeight = max(p(26), f(20) + p(6))
+        let rowHeight = keyHeight + p(10)
+        let maxRows = max(2, min(14, Int((maxHeight - p(24)) / rowHeight)))
         var bestRows = 1
         var columns: [(cap: CGFloat, text: CGFloat)] = []
         var shown = measurements.count
         var total: CGFloat = 0
         outer: while shown > 0 {
-            for rows in (shown <= 5 ? 1 : 2)...min(5, shown) {
+            for rows in (shown <= 5 ? 1 : 2)...min(maxRows, shown) {
                 let n = (shown + rows - 1) / rows
                 var widths: [(CGFloat, CGFloat)] = []
                 for col in 0..<n {
@@ -142,8 +144,6 @@ struct StripLayout {
             }
             shown -= 1
         }
-        let keyHeight = max(p(26), f(20) + p(6))
-        let rowHeight = keyHeight + p(10)
         let height = max(p(76), CGFloat(bestRows) * rowHeight + p(24))
         size = NSSize(width: min(limit, start + total + end), height: height)
         tileFrame = NSRect(x: p(19), y: round((height - p(50))/2), width: badge, height: p(50))
@@ -183,7 +183,7 @@ final class StripView: NSView {
         let actions = layout.items.map {
             ($0.shortcut.isFavorite ? "收藏 " : "") + "\($0.shortcut.key) \($0.shortcut.title)"
         }.joined(separator: "，")
-        setAccessibilityLabel("\(model.appName)，\(model.flags.keyName)，\(actions)" + (model.hasMore ? "，继续按住展开" : ""))
+        setAccessibilityLabel("\(model.appName)，\(model.flags.keyName)，\(actions)")
     }
 
     required init?(coder: NSCoder) { fatalError("No storyboard") }
@@ -231,13 +231,6 @@ final class StripView: NSView {
         ink.withAlphaComponent(isDark ? 0.2 : 0.17).setFill()
         let ruleHeight = min(p(56), bounds.height - p(32))
         NSRect(x: geometry.divider, y: bounds.midY - ruleHeight/2, width: 1, height: ruleHeight).fill()
-        if model.hasMore {
-            ink.withAlphaComponent(highContrast ? 0.9 : 0.58).setFill()
-            for x in [-6, 0, 6] {
-                NSBezierPath(ovalIn: NSRect(x: bounds.maxX - p(26) + p(CGFloat(x)) - p(3)/2,
-                                           y: bounds.midY - p(3)/2, width: p(3), height: p(3))).fill()
-            }
-        }
         for entry in geometry.items {
             let cap = entry.keyFrame
             let shape = NSBezierPath(roundedRect: cap.insetBy(dx: 0.5, dy: 0.5), xRadius: p(7), yRadius: p(7))

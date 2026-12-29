@@ -62,7 +62,7 @@ final class StripPanel {
         let space = screen.visibleFrame
         let appearance = StripAppearance.load()
         let limit = min(space.width - 32, round(1250 * appearance.scale))
-        let layout = StripLayout(context: context, limit: limit, appearance: appearance)
+        let layout = StripLayout(context: context, limit: limit, appearance: appearance, maxHeight: space.height - 24)
         guard !layout.items.isEmpty, layout.size.height + 12 <= space.height else { hide(); return }
         let target = NSRect(x: round(space.midX - layout.size.width/2), y: round(space.minY + 12),
                             width: layout.size.width, height: layout.size.height)
@@ -76,11 +76,11 @@ final class StripPanel {
         strip.alphaValue = 0
         content.addSubview(strip)
         if !continuing {
-            currentRect = target.insetBy(dx: round(target.width * 0.09), dy: 3).offsetBy(dx: 0, dy: -6)
+            currentRect = target
             panel.alphaValue = 0
         }
         let change = Motion(from: currentRect, to: target, initialAlpha: panel.alphaValue,
-                            duration: continuing ? 0.21 : 0.18, incoming: strip,
+                            duration: continuing ? 0.14 : 0.10, incoming: strip,
                             outgoing: old, outgoingAlpha: old?.alphaValue ?? 0)
         // Repeated slider changes must not restart the crossfade on every tick.
         if restyling || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
@@ -102,9 +102,9 @@ final class StripPanel {
         }
         if let motion, motion.incoming == nil { return }
         cancelMotion()
-        let end = currentRect.insetBy(dx: round(currentRect.width * 0.025), dy: 3)
+        let end = currentRect
         start(Motion(from: currentRect, to: end, initialAlpha: panel.alphaValue,
-                     duration: 0.115, incoming: nil, outgoing: nil, outgoingAlpha: 0), on: screen)
+                     duration: 0.09, incoming: nil, outgoing: nil, outgoingAlpha: 0), on: screen)
     }
 
     private func placeGlass(_ rect: NSRect) {

@@ -30,11 +30,10 @@ struct Trigger {
     private(set) var held: Modifiers = []
     private(set) var visible: Modifiers = []
     private(set) var suppressed = false
-    private(set) var expanded = false
     private var started: TimeInterval = 0
     private var counter: UInt32 = 0
 
-    enum Action: Equatable { case none, present(Modifiers), expand(Modifiers), hide }
+    enum Action: Equatable { case none, present(Modifiers), hide }
 
     mutating func update(flags: Modifiers, now: TimeInterval, delay: TimeInterval,
                          inputCount: UInt32, skip: Bool = false, initialAge: TimeInterval = 0) -> Action {
@@ -57,15 +56,10 @@ struct Trigger {
             visible = []
             return .hide
         }
-        let elapsed = now - started
-        guard elapsed >= delay else { return .none }
-        let expandNow = !expanded && elapsed >= max(0.9, delay + 0.40)
-        if expandNow { expanded = true }
-        if visible != held {
-            visible = held
-            return .present(held)
-        }
-        return expandNow ? .expand(held) : .none
+        // A continuous hold never changes the list after its first appearance.
+        guard now - started >= delay, visible != held else { return .none }
+        visible = held
+        return .present(held)
     }
 }
 

@@ -12,8 +12,8 @@
 
 在 Safari 里按住 **⌘**，找到「地址栏」旁的 **L**，再按 **L** 即可定位到地址栏。加按 ⇧ Shift 或其他修饰键，提示会随组合切换。单按 ⇧ 不触发。
 
-- **默认按住 0.25 秒**显示最多 8 项。继续按住至约 **0.9 秒**，有更多提示时展开到最多 14 项。屏幕较窄时，显示数量会相应减少。
-- 在「按住多久显示」中可选立即显示到 1 秒。展开至少比首次显示晚 0.4 秒。关闭「长按自动展开」可直接查看完整提示条。
+- **默认按住 0.25 秒**，直接显示完整提示条。持续按住时宽度不变，空间不足时会自动换行。超出屏幕容量的条目可在「快捷键与收藏」中查找。
+- 在「按住多久显示」中可选立即显示到 1 秒。修改延迟不会影响提示条内容。
 - 提示条跟随鼠标所在的显示器，避开程序坞。它不抢焦点，鼠标可点穿。松开修饰键、按下普通键或点击鼠标即可收起。
 
 点击菜单栏的 **⌘** 图标打开设置。找不到图标时，再次打开 DockKeys 也能调出菜单。
@@ -58,7 +58,7 @@ open build
 
 ```sh
 mkdir -p build
-xcrun swiftc Sources/{Trigger,ShortcutCatalog,StripView}.swift Tools/Preview.swift -o build/Preview
+xcrun swiftc Sources/{Trigger,ShortcutCatalog,StripView,CreativeKeys,Suggestions,SceneShortcuts}.swift Tools/Preview.swift -o build/Preview
 build/Preview
 ```
 
@@ -73,3 +73,7 @@ DockKeys 会读取部分系统快捷键和自定义菜单快捷键。应用内�
 ## 卸载
 
 关闭「登录时打开」，选择「退出 DockKeys」，将应用移到废纸篓。若安装了 Blender 插件，可在 Blender 中单独停用并移除。删除应用会保留本地偏好和收藏。
+
+## 许可
+
+本项目采用 [MIT 许可证](LICENSE)。
